@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://play.roclassicidle.com.br; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>ROMulti · Painel</title>
+<style>
+  :root { --fundo: #15171c; --cartao: #1d2027; --borda: #30353f; --texto: #e6e8ee; --fraco: #9aa1ad; --ok: #47c26b; --alerta: #e8b339; --erro: #e5534b; --azul: #5b8def; --roxo: #8c6bdc; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 13px/1.35 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--borda); position: sticky; top: 0; background: var(--fundo); z-index: 2; }
+  .aba { font: inherit; color: var(--fraco); background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .aba.on { color: var(--texto); background: #25406f; border-color: #4a6bb0; }
+  header .resto { margin-left: auto; color: var(--fraco); font-size: 12px; }
+  main { padding: 14px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 12px; }
+  .conta { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; }
+  .conta h2 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .conta h2 .ir { margin-left: auto; font: 12px inherit; color: var(--azul); background: none; border: 1px solid var(--borda); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .sub { color: var(--fraco); font-size: 12px; }
+  .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--fraco); display: inline-block; }
+  .ponto.ok { background: var(--ok); } .ponto.alerta { background: var(--alerta); } .ponto.erro { background: var(--erro); }
+  .barras { display: grid; grid-template-columns: 52px 1fr 76px; gap: 4px 8px; align-items: center; margin: 10px 0 8px; font-size: 12px; }
+  .barra { height: 7px; background: #2a2e37; border-radius: 4px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--azul); }
+  .barra.hp i { background: #d9534f; } .barra.peso i { background: var(--alerta); } .barra.live i { background: var(--roxo); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--fraco); }
+  .linha { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; margin-top: 6px; }
+  .linha b { font-variant-numeric: tabular-nums; }
+  .selo { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; border: 1px solid var(--borda); color: var(--fraco); }
+  .selo.on { color: #cfe8d6; border-color: #2f6b43; background: #173022; }
+  .selo.alerta { color: #f3dca0; border-color: #6b5320; background: #2e2510; }
+  .selo.erro { color: #f4c1be; border-color: #6b2a27; background: #2d1413; }
+  .itens { margin-top: 8px; font-size: 12px; color: var(--fraco); }
+  .itens span { color: var(--texto); }
+  .vazio { color: var(--fraco); padding: 30px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--borda); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+  th { color: var(--fraco); font-weight: 600; position: sticky; top: 49px; background: var(--fundo); }
+  th:first-child, td:first-child, th:last-child { text-align: left; }
+  td.mapa b { display: block; } td.mapa small { color: var(--fraco); }
+  td.drops { text-align: left; color: var(--fraco); font-size: 11.5px; max-width: 260px; }
+  tr.top td { background: #1b2a1f; }
+  .filtro { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; color: var(--fraco); font-size: 12px; }
+  select { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 6px; padding: 4px 6px; }
+  .nota { color: var(--fraco); font-size: 11.5px; margin-top: 12px; }
+  .consumo { margin-top: 12px; padding: 10px 14px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; font-size: 12px; color: var(--fraco); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .consumo b { color: var(--texto); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <button class="aba on" data-aba="contas">Contas</button>
+  <button class="aba" data-aba="hunts">Melhor hunt</button>
+  <span class="resto" id="precos"></span>
+</header>
+<main>
+  <section id="contas" class="grade"></section>
+  <section id="consumo" class="consumo"></section>
+  <section id="hunts" hidden>
+    <div class="filtro">Personagem: <select id="filtro"><option value="">Todos</option></select></div>
+    <div id="tabela"></div>
+    <p class="nota">Cada linha soma as caçadas de 5 min ou mais medidas pela Análise de Caça do jogo, em qualquer conta. O zeny/h é o valor dos itens recolhidos pelo menor preço anunciado agora no Mercado (refino 0), antes da taxa de venda; zeny que cai direto e venda ao NPC não entram. Compare mapas de personagens com nível parecido.</p>
+  </section>
+</main>
+<script>
+  const fmt = n => n == null ? '—' : Number(n).toLocaleString('pt-BR');
+  const pct = (a, b) => (a != null && b ? Math.min(100, Math.max(0, a / b * 100)) : 0);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  let abaAtual = 'contas';
+
+  document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
+    abaAtual = b.dataset.aba;
+    document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('contas').hidden = abaAtual !== 'contas';
+    document.getElementById('consumo').hidden = abaAtual !== 'contas';
+    document.getElementById('hunts').hidden = abaAtual !== 'hunts';
+  });
+  document.getElementById('filtro').onchange = ev => api.painelFiltro(ev.target.value);
+
+  function barra(rotulo, cls, a, b, texto) {
+    return [el('span', '', rotulo), (() => { const d = el('div', 'barra ' + cls); const i = el('i'); i.style.width = pct(a, b) + '%'; d.appendChild(i); return d; })(), el('span', 'num', texto)];
+  }
+
+  function cartaoConta(c, i) {
+    const box = el('div', 'conta');
+    const h = el('h2');
+    const ponto = el('span', 'ponto ' + (c.fase === 'jogo' ? (c.morto || c.conectado === false ? 'erro' : 'ok') : 'alerta'));
+    h.append(ponto, el('span', '', c.nome));
+    const ir = el('button', 'ir', 'Ir para a conta');
+    ir.onclick = () => api.painelIr(i);
+    h.appendChild(ir);
+    box.appendChild(h);
+    if (c.fase !== 'jogo') {
+      box.appendChild(el('div', 'sub', c.fase === 'entrada' ? 'Na tela de entrada' : c.fase === 'personagens' ? 'Escolhendo personagem' : 'Carregando…'));
+      return box;
+    }
+    box.appendChild(el('div', 'sub', `${c.personagem || '?'} · ${c.classe || ''} · ${c.mapa || ''}${c.ping ? ` · ${c.ping} ms` : ''}`));
+    const g = el('div', 'barras');
+    g.append(...barra(`Lv ${c.nivel ?? '?'}`, '', c.basePct, 100, `${fmt(c.basePct)}%`));
+    g.append(...barra(`Cl ${c.classeNivel ?? '?'}`, '', c.classePct, 100, `${fmt(c.classePct)}%`));
+    g.append(...barra('HP', 'hp', c.hp, c.hpMax, `${fmt(c.hp)}/${fmt(c.hpMax)}`));
+    g.append(...barra('Peso', 'peso', c.peso, c.pesoMax, `${Math.round(pct(c.peso, c.pesoMax))}%`));
+    if (c.live && c.live.meta) g.append(...barra('Live', 'live', c.live.minutos, c.live.meta, `${fmt(c.live.minutos)}/${fmt(c.live.meta)} min`));
+    box.appendChild(g);
+    const selos = el('div', 'linha');
+    selos.appendChild(el('span', 'selo ' + (c.autoCaca ? 'on' : ''), c.autoCaca ? 'Auto Caça ligada' : 'Auto Caça desligada'));
+    if (c.morto) selos.appendChild(el('span', 'selo erro', 'Morto'));
+    if (c.live) selos.appendChild(el('span', 'selo ' + (c.live.contando ? 'on' : c.live.vinculada === false ? 'alerta' : ''), c.live.contando ? `Live: ${c.live.canal}` : c.live.vinculada === false ? 'Twitch não vinculada' : 'Sem live'));
+    if (c.votoLiberado) selos.appendChild(el('span', 'selo alerta', 'Voto liberado'));
+    selos.appendChild(el('span', 'selo', `${fmt(c.zeny)} zeny`));
+    box.appendChild(selos);
+    const s = c.sessao;
+    if (s) {
+      const l = el('div', 'linha');
+      l.innerHTML = '';
+      const par = (r, v) => { const x = el('span'); x.append(r + ' '); x.appendChild(el('b', '', v)); return x; };
+      if (s.expBaseH == null) l.append(par('Caçada:', `${s.minutos} min`), par('', 'medindo… (por hora a partir de 5 min)'), par('Itens:', `${fmt(s.zeny)} z`));
+      else l.append(par('Caçada:', `${s.minutos} min`), par('EXP/h', fmt(s.expBaseH)), par('Classe/h', fmt(s.expClasseH)), par('Abates/h', fmt(s.abatesH)), par('Zeny/h', fmt(s.zenyH)));
+      box.appendChild(l);
+      if (s.melhores && s.melhores.length) {
+        const it = el('div', 'itens');
+        it.append('Mais valiosos: ');
+        s.melhores.filter(m => m.total > 0).slice(0, 4).forEach((m, k) => { if (k) it.append(' · '); it.appendChild(el('span', '', `${m.nome} ×${m.qtd}`)); it.append(` (${fmt(m.total)} z)`); });
+        if (s.semPreco) it.append(` · ${s.semPreco} sem preço`);
+        box.appendChild(it);
+      }
+    }
+    return box;
+  }
+
+  function tabelaHunts(d) {
+    const alvo = document.getElementById('tabela');
+    alvo.innerHTML = '';
+    if (!d.ranking.length) { alvo.appendChild(el('div', 'vazio', 'Ainda sem caçadas de 5 min ou mais. Deixe as contas caçando com a Análise de Caça do jogo medindo.')); return; }
+    const t = el('table');
+    const cab = el('tr');
+    ['Mapa', 'Horas', 'Zeny/h', 'EXP/h', 'Classe/h', 'Abates/h', 'Itens que mais rendem'].forEach(x => cab.appendChild(el('th', '', x)));
+    t.appendChild(cab);
+    d.ranking.forEach((r, k) => {
+      const tr = el('tr', k === 0 ? 'top' : '');
+      const m = el('td', 'mapa');
+      m.appendChild(el('b', '', r.rotulo || r.mapa));
+      m.appendChild(el('small', '', `${r.sessoes} caçada${r.sessoes > 1 ? 's' : ''} · ${r.personagens.join(', ')}${r.niveis ? ` · Lv ${r.niveis[0]}${r.niveis[1] !== r.niveis[0] ? `–${r.niveis[1]}` : ''}` : ''}`));
+      tr.appendChild(m);
+      [fmt(r.horas), fmt(r.zenyH), fmt(r.expBaseH), fmt(r.expClasseH), fmt(r.abatesH)].forEach(v => tr.appendChild(el('td', '', v)));
+      tr.appendChild(el('td', 'drops', r.melhores.filter(x => x.total > 0).map(x => `${x.nome} ×${x.qtd}`).join(' · ') + (r.semPreco ? ` · ${r.semPreco} sem preço` : '')));
+      t.appendChild(tr);
+    });
+    alvo.appendChild(t);
+  }
+
+  api.onPainel(d => {
+    const g = document.getElementById('contas');
+    g.innerHTML = '';
+    d.contas.forEach((c, i) => {
+      const cart = cartaoConta(c, i);
+      const p = d.desempenho && d.desempenho.contas[i];
+      if (p) cart.querySelector('.sub')?.append(` · CPU ${p.cpu}% · ${fmt(p.ram)} MB${d.economia[i] ? ' · 🍃 economia' : ''}`);
+      g.appendChild(cart);
+    });
+    const cons = document.getElementById('consumo');
+    cons.innerHTML = '';
+    if (d.desempenho) {
+      const x = d.desempenho;
+      const item = (r, v) => { const s = el('span'); s.append(r + ' '); s.appendChild(el('b', '', v)); return s; };
+      cons.append(item('Consumo agora · total:', `CPU ${x.total.cpu}% de 1 núcleo · ${fmt(x.total.ram)} MB`));
+      if (x.gpu) cons.append(item('Placa de vídeo:', `${x.gpu.cpu}% · ${fmt(x.gpu.ram)} MB`));
+      x.lives.forEach((l, i) => { if (l) cons.append(item(`Live da ${d.contas[i].nome}:`, `${l.cpu}% · ${fmt(l.ram)} MB`)); });
+      cons.append(item('🍃 Ultra leve:', d.ultra ? 'ligado' : 'desligado'));
+    }
+    const sel = document.getElementById('filtro');
+    const atual = d.filtro || '';
+    sel.innerHTML = '';
+    [''].concat(d.personagens).forEach(p => { const o = el('option', '', p || 'Todos'); o.value = p; if (p === atual) o.selected = true; sel.appendChild(o); });
+    tabelaHunts(d);
+    document.getElementById('precos').textContent = d.precosEm ? `Preços do Mercado de ${new Date(d.precosEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Buscando preços do Mercado…';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "romulti",
+  "productName": "ROMulti",
+  "version": "1.0.0",
+  "description": "Abre até 4 contas do Ragnarok Classic Idle numa janela só, com login separado e ferramentas de caçada. Grátis.",
+  "author": "ROMulti",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "empacotar": "node empacotar.js",
+    "publicar": "node publicar.js"
+  },
+  "devDependencies": {
+    "electron": "44.8.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/negronesdev/romulti.git"
+  }
+}

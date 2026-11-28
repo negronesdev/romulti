@@ -1,0 +1,45 @@
+ROMulti
+=======
+
+Abre até 4 contas do Ragnarok Classic Idle (play.roclassicidle.com.br) ao mesmo tempo,
+cada uma com o próprio login.
+
+COMO ABRIR
+1. Descompacte o zip (botão direito > Extrair tudo). Não rode de dentro do zip.
+2. Abra a pasta ROMulti e dê dois cliques em ROMulti.exe.
+3. Na primeira vez o Windows pode mostrar "O Windows protegeu o computador":
+   clique em "Mais informações" e depois em "Executar assim mesmo".
+   (O programa não tem certificado pago; é só isso.)
+
+PRIMEIRO USO
+- Cada aba no topo é uma conta. Clique na aba e entre no jogo normalmente.
+- Entrando pelo Google ou pelo Discord, o ROMulti aprende o caminho: depois, se a conta
+  sair do jogo, o 🔑 da aba faz o login de novo sozinho (ele nunca vê nem guarda senha).
+- Se o Google pedir senha ou código, ele para e avisa: aí é com você.
+
+BOTÕES DA BARRA
+- Em cada aba: 📺 assiste live da Twitch pelo "Assista e ganhe" do jogo (precisa da Twitch
+  vinculada no jogo) · 🗳 votar quando o voto estiver liberado · 🔑 entrar de novo.
+- 📊 Painel: as 4 contas e a Melhor hunt (EXP/h e zeny/h por mapa).
+- 📡 Radar do Mercado: itens bem abaixo do preço de costume. A compra é sempre sua.
+- ⊞ ver as 4 juntas · 🎞 quadros por segundo · 🍃 Ultra leve (recomendado com 4 contas:
+  coloca o jogo no perfil Muito leve e liga a economia de energia nas contas que não
+  estão na tela) · 🔇 só a conta da tela com som.
+- 🔑 (no canto): entrar sozinho ao abrir o app e quando uma conta cair.
+- 😴 auto acordar: quando o jogo põe o personagem para dormir (30 min parado na cidade), clica em "Acordar agora".
+- 🌀 voltar à hunt: quando o personagem morre, usa o "Teleportar até o líder" do grupo do jogo.
+- 🛟 vigias · 🔔 avisos do Windows · ⟳ recarregar todas · 📁 pasta de dados · 💜 apoiar.
+- Ctrl+1..4 troca de conta · F5 recarrega a conta da tela (o login volta sozinho).
+
+ONDE FICAM OS DADOS
+Documentos\ROMulti-dados (logins, configurações e o registro app.log).
+Para começar do zero, feche o app e apague essa pasta.
+
+ATUALIZAÇÃO
+O app confere sozinho se há versão nova (no GitHub), baixa e confere a assinatura. Ela entra
+quando você fecha o app, ou na hora pelo botão ⬆ da barra.
+
+Fechar o app desconecta as contas. Se algo der errado, abra um aviso em
+https://github.com/negronesdev/romulti/issues e mande o arquivo app.log dessa pasta.
+
+O ROMulti é grátis. Para apoiar: botão 💜 da barra (USDT ou SOL, rede Solana).

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  :root { --fundo: #15171c; --aba: #20242c; --aba-ativa: #2d3a55; --borda: #343a46; --texto: #e6e8ee; --fraco: #9aa1ad; --ok: #47c26b; --alerta: #e8b339; --erro: #e5534b; --azul: #5b8def; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: 13px/1.2 "Segoe UI", system-ui, sans-serif; user-select: none; overflow: hidden; }
+  .barra { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px; }
+  .abas { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
+  .aba { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 260px; height: 34px; padding: 0 6px 0 10px; border: 1px solid var(--borda); border-radius: 7px; background: var(--aba); cursor: pointer; }
+  .aba.ativa { background: var(--aba-ativa); border-color: #4a6bb0; }
+  .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--fraco); flex: none; }
+  .ponto.ok { background: var(--ok); } .ponto.alerta { background: var(--alerta); } .ponto.erro { background: var(--erro); }
+  .info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 11px; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini { display: flex; gap: 2px; flex: none; }
+  button { font: inherit; color: var(--texto); background: transparent; border: 1px solid transparent; border-radius: 6px; height: 28px; min-width: 28px; padding: 0 6px; cursor: pointer; }
+  button:hover { background: #2b303a; border-color: var(--borda); }
+  button.on { background: #25406f; border-color: #4a6bb0; }
+  button.apagado { opacity: .35; }
+  .mini button { height: 24px; min-width: 24px; padding: 0 3px; font-size: 13px; }
+  .mini button.contando { background: #3b2a63; border-color: #8c6bdc; }
+  .mini button.liberado { background: #5a4513; border-color: var(--alerta); animation: pulsa 1.6s ease-in-out infinite; }
+  @keyframes pulsa { 50% { opacity: .55; } }
+  .ferramentas { display: flex; gap: 2px; flex: none; }
+  .sep { width: 1px; height: 24px; background: var(--borda); margin: 0 4px; }
+  .aviso { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); }
+  #aviso { flex: 0 1 auto; max-width: 380px; font-size: 12px; color: var(--alerta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  input.renomear { width: 120px; font: inherit; color: var(--texto); background: #111; border: 1px solid var(--azul); border-radius: 4px; padding: 2px 4px; }
+  button.novo { background: #1f4d2c; border-color: var(--ok); font-weight: 600; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .mini button.liberado { animation: none; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <div class="abas" id="abas"></div>
+  <span id="aviso"></span>
+  <div class="ferramentas">
+    <button id="painel" title="Painel: as 4 contas e a Melhor hunt">📊</button>
+    <button id="radar" title="Radar do Mercado: itens bem abaixo do preço de costume">📡</button>
+    <span class="sep"></span>
+    <button id="grid" title="Ver as 4 contas ao mesmo tempo">⊞</button>
+    <button id="fps" title="Quadros por segundo da conta à vista (clique para trocar)">🎞</button>
+    <button id="ultra" title="Ultra leve: perfil Muito leve do jogo em todas as contas, Economia de energia do jogo nas contas fora de vista (o mapa para de ser desenhado; a caçada e o Bot seguem) e menos animação">🍃</button>
+    <button id="muteHidden" title="Só a conta à vista toca som">🔇</button>
+    <span class="sep"></span>
+    <button id="reentrarAuto" title="Entrar sozinho: ao abrir o app e quando uma conta cair, entra de novo pelo Google/Discord com o mesmo personagem (no máximo 3 vezes por hora por conta)">🔑</button>
+    <button id="autoAcordar" title="Auto acordar: quando o jogo põe o personagem para dormir por ficar 30 min parado na cidade, clica em &quot;Acordar agora&quot; (o sono escolhido por você não é tocado)">😴</button>
+    <button id="voltarAoLider" title="Voltar à hunt: quando o personagem morre e volta à cidade, usa o &quot;Teleportar até o líder&quot; do grupo do jogo">🌀</button>
+    <button id="vigias" title="Vigias: recarrega a conta presa no carregamento e avisa quando uma conta cai ou fica parada">🛟</button>
+    <button id="avisos" title="Avisos do Windows: morte, peso alto e voto liberado">🔔</button>
+    <button id="reloadAll" title="Recarregar as 4 contas">⟳</button>
+    <button id="pasta" title="Abrir a pasta de dados (registro e configurações)">📁</button>
+    <button id="atualizar" class="novo" title="" hidden>⬆</button>
+    <button id="doacao" title="Apoiar o ROMulti (é grátis; doação em cripto)">💜</button>
+  </div>
+</div>
+<script>
+  const abas = document.getElementById('abas');
+  let st = null, renomeando = -1;
+
+  function pct(a, b) { return a != null && b ? Math.round(a / b * 100) : null; }
+
+  function resumo(e, carregando) {
+    if (carregando) return { ponto: 'alerta', sub: 'carregando…' };
+    switch (e?.fase) {
+      case 'jogo': {
+        const partes = [];
+        if (e.personagem) partes.push(e.personagem);
+        if (e.baseNivel) partes.push(`Lv ${e.baseNivel}${e.basePct != null ? ` (${e.basePct}%)` : ''}`);
+        const hp = pct(e.hp, e.hpMax); if (hp != null) partes.push(`HP ${hp}%`);
+        const peso = pct(e.peso, e.pesoMax); if (peso != null) partes.push(`peso ${peso}%`);
+        if (e.morto) return { ponto: 'erro', sub: 'MORTO · ' + partes.join(' · ') };
+        return { ponto: e.conectado === false ? 'erro' : 'ok', sub: partes.join(' · ') || 'no jogo' };
+      }
+      case 'entrada': return { ponto: 'alerta', sub: 'tela de entrada: faça o login' };
+      case 'personagens': return { ponto: 'alerta', sub: 'escolha o personagem' };
+      case 'carregando': return { ponto: 'alerta', sub: 'carregando…' };
+      case 'provedor': return { ponto: 'alerta', sub: 'entrando pelo Google/Discord…' };
+      default: return { ponto: '', sub: e?.fase || '…' };
+    }
+  }
+
+  function desenhar() {
+    if (!st) return;
+    abas.innerHTML = '';
+    st.names.forEach((nome, i) => {
+      const e = st.estado[i] || {};
+      const r = resumo(e, st.loading[i]);
+      const aba = document.createElement('div');
+      aba.className = 'aba' + (i === st.active ? ' ativa' : '');
+      aba.title = `Ctrl+${i + 1} · duplo clique renomeia · botão do meio recarrega`;
+      const ponto = document.createElement('span');
+      ponto.className = 'ponto ' + r.ponto;
+      const info = document.createElement('div');
+      info.className = 'info';
+      if (renomeando === i) {
+        const inp = document.createElement('input');
+        inp.className = 'renomear'; inp.value = nome; inp.maxLength = 24;
+        const fim = ok => { if (ok) api.rename(i, inp.value); renomeando = -1; desenhar(); };
+        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') fim(true); if (ev.key === 'Escape') fim(false); });
+        inp.addEventListener('blur', () => fim(true));
+        info.appendChild(inp);
+        setTimeout(() => { inp.focus(); inp.select(); });
+      } else {
+        const n = document.createElement('span'); n.className = 'nome'; n.textContent = nome;
+        const s = document.createElement('span'); s.className = 'sub'; s.textContent = r.sub;
+        info.append(n, s);
+      }
+      const mini = document.createElement('div');
+      mini.className = 'mini';
+      // 📺 Assista e ganhe automático
+      const bl = document.createElement('button');
+      const l = e.live || {};
+      bl.textContent = '📺';
+      bl.className = st.livesAuto[i] ? (l.contando && st.liveAberta[i] ? 'on contando' : 'on') : 'apagado';
+      bl.title = st.livesAuto[i]
+        ? `Assista e ganhe ligado${st.liveAberta[i] ? ` · live: ${st.liveAberta[i]}` : ''}${l.minutos != null ? ` · hoje ${l.minutos}/${l.meta || '?'} min` : ''}${l.vinculada === false ? ' · Twitch NÃO vinculada' : ''}`
+        : 'Assista e ganhe desligado (clique para ligar)';
+      bl.onclick = ev => { ev.stopPropagation(); api.live(i); };
+      // 🗳 voto
+      const bv = document.createElement('button');
+      bv.textContent = '🗳';
+      bv.className = e.votoLiberado ? 'liberado' : 'apagado';
+      bv.title = e.votoLiberado ? 'Voto liberado: clique para votar' : (e.votoTexto || 'Nenhum voto liberado agora');
+      bv.onclick = ev => { ev.stopPropagation(); api.votar(i); };
+      mini.append(bl, bv);
+      // 🔑 entrar de novo: só fora do jogo
+      if (e.fase === 'entrada' || e.fase === 'personagens' || e.fase === 'provedor' || st.reentrando[i]) {
+        const bk = document.createElement('button');
+        const ent = st.entrada[i] || {};
+        bk.textContent = '🔑';
+        bk.className = st.reentrando[i] ? 'on contando' : ent.provedor ? 'liberado' : 'apagado';
+        bk.title = st.reentrando[i] ? 'Entrando de novo…'
+          : ent.provedor ? `Entrar de novo pelo ${ent.provedor === 'google' ? 'Google' : 'Discord'}${ent.personagem ? ` com ${ent.personagem}` : ''}`
+          : 'Entre uma vez pelo Google ou pelo Discord para o app aprender';
+        bk.onclick = ev => { ev.stopPropagation(); api.reentrar(i); };
+        mini.prepend(bk);
+      }
+      aba.append(ponto, info, mini);
+      aba.addEventListener('click', () => api.select(i));
+      aba.addEventListener('dblclick', () => { renomeando = i; desenhar(); });
+      aba.addEventListener('auxclick', ev => { if (ev.button === 1) api.reload(i); });
+      abas.appendChild(aba);
+    });
+    for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'reentrarAuto', 'voltarAoLider', 'autoAcordar']) document.getElementById(k).classList.toggle('on', !!st[k]);
+    document.getElementById('fps').textContent = st.fpsVista ? `🎞${st.fpsVista}` : '🎞∞';
+    document.getElementById('aviso').textContent = st.aviso || '';
+    const at = st.atualizacao || {}, bAt = document.getElementById('atualizar');
+    bAt.hidden = !(at.pronta || at.precisaZip || at.erro);
+    bAt.textContent = `⬆ ${at.versao || ''}`;
+    bAt.title = at.pronta ? `Versão ${at.versao} baixada e conferida: clique para reiniciar agora (ou ela entra quando o app fechar)` : `Versão ${at.versao} disponível: clique para baixar`;
+    document.getElementById('doacao').title = `ROMulti ${st.versao || ''} · grátis · apoiar com cripto`;
+  }
+
+  for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar']) document.getElementById(k).onclick = () => api.toggle(k);
+  document.getElementById('fps').onclick = () => api.fps();
+  document.getElementById('reentrarAuto').onclick = () => api.reentrarAuto();
+  document.getElementById('reloadAll').onclick = () => api.reloadAll();
+  document.getElementById('pasta').onclick = () => api.pastaDados();
+  document.getElementById('doacao').onclick = () => api.doacao();
+  document.getElementById('atualizar').onclick = () => api.atualizar();
+  document.getElementById('painel').onclick = () => api.painelAbrir();
+  document.getElementById('radar').onclick = () => api.radarAbrir();
+  api.onState(s => { st = s; if (renomeando < 0) desenhar(); });
+</script>
+</body>
+</html>

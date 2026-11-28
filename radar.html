@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://play.roclassicidle.com.br; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>ROMulti · Radar do Mercado</title>
+<style>
+  :root { --fundo: #15171c; --cartao: #1d2027; --borda: #30353f; --texto: #e6e8ee; --fraco: #9aa1ad; --ok: #47c26b; --alerta: #e8b339; --erro: #e5534b; --azul: #5b8def; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 13px/1.35 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 12px 14px; border-bottom: 1px solid var(--borda); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  header h1 { font-size: 15px; margin: 0; }
+  .estado { color: var(--fraco); font-size: 12px; margin-left: auto; }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 14px; border-bottom: 1px solid var(--borda); font-size: 12px; color: var(--fraco); align-items: center; }
+  .opcoes label { display: inline-flex; gap: 6px; align-items: center; }
+  input[type=number] { width: 84px; font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 6px; padding: 3px 6px; }
+  button { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--azul); }
+  main { padding: 6px 14px 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--borda); text-align: right; font-variant-numeric: tabular-nums; }
+  th { color: var(--fraco); font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  td.item { display: flex; gap: 8px; align-items: center; }
+  td.item img { width: 24px; height: 24px; image-rendering: pixelated; }
+  td.item small { color: var(--fraco); display: block; }
+  .desc { color: var(--ok); font-weight: 600; }
+  .vazio { color: var(--fraco); padding: 30px; text-align: center; }
+  .erro { color: var(--erro); }
+  .nota { color: var(--fraco); font-size: 11.5px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📡 Radar do Mercado</h1>
+  <label><input type="checkbox" id="ligado"> Ligado</label>
+  <label><input type="checkbox" id="avisos"> Avisar no Windows</label>
+  <button id="agora">Procurar agora</button>
+  <span class="estado" id="estado"></span>
+</header>
+<div class="opcoes">
+  <label>Desconto mínimo <input type="number" id="descontoMin" min="5" max="95"> %</label>
+  <label>Lucro mínimo por unidade <input type="number" id="lucroMin" min="0"> z</label>
+  <label>Vendas na semana, no mínimo <input type="number" id="negociacoesMin" min="0"></label>
+  <label>Preço mínimo <input type="number" id="precoMin" min="0"> z</label>
+  <span id="cats"></span>
+</div>
+<main>
+  <div id="lista"></div>
+  <p class="nota">Compara o menor anúncio de cada item (refino 0, em Zeny) com o preço de costume: a mediana das vendas dos últimos 7 dias, pesada pelas unidades. A média simples do jogo é distorcida por vendas absurdas. O lucro já desconta a taxa de venda do Mercado. Equipamento fica de fora porque o preço depende do refino e das runas. Clique num item para copiar o nome e colar na busca do Mercado do jogo. A compra é sempre sua.</p>
+</main>
+<script>
+  const CATS = [['materiais', 'Materiais'], ['consumiveis', 'Consumíveis'], ['cartas', 'Cartas'], ['outros', 'Outros'], ['acessorios', 'Acessórios'], ['visuais', 'Visuais']];
+  const fmt = n => n == null ? '—' : Number(n).toLocaleString('pt-BR');
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const campos = ['descontoMin', 'lucroMin', 'negociacoesMin', 'precoMin'];
+  let editando = false;
+
+  const catsBox = document.getElementById('cats');
+  CATS.forEach(([id, rot]) => {
+    const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.dataset.cat = id; l.append(c, rot); catsBox.appendChild(l);
+    c.onchange = () => api.radarOpcoes({ categorias: [...catsBox.querySelectorAll('input:checked')].map(x => x.dataset.cat) });
+  });
+  campos.forEach(k => {
+    const i = document.getElementById(k);
+    i.onfocus = () => editando = true;
+    i.onchange = () => { editando = false; api.radarOpcoes({ [k]: Number(i.value) }); };
+    i.onblur = () => editando = false;
+  });
+  document.getElementById('ligado').onchange = ev => api.radarOpcoes({ ligado: ev.target.checked });
+  document.getElementById('avisos').onchange = ev => api.radarOpcoes({ avisos: ev.target.checked });
+  document.getElementById('agora').onclick = () => { document.getElementById('estado').textContent = 'Procurando…'; api.radarAgora(); };
+
+  api.onRadar(d => {
+    const o = d.opcoes;
+    document.getElementById('ligado').checked = o.ligado;
+    document.getElementById('avisos').checked = o.avisos;
+    if (!editando) campos.forEach(k => { document.getElementById(k).value = o[k]; });
+    catsBox.querySelectorAll('input').forEach(c => { c.checked = o.categorias.includes(c.dataset.cat); });
+    const est = document.getElementById('estado');
+    est.className = 'estado' + (d.erro ? ' erro' : '');
+    est.textContent = d.erro ? `Erro: ${d.erro}` : d.ultimaVarredura ? `Última procura ${new Date(d.ultimaVarredura).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${d.itensComPreco} itens com preço · procura a cada 5 min` : 'Aguardando a primeira procura…';
+    const alvo = document.getElementById('lista');
+    alvo.innerHTML = '';
+    if (!d.achados.length) { alvo.appendChild(el('div', 'vazio', o.ligado ? 'Nenhuma oportunidade com essas regras agora.' : 'Radar desligado.')); return; }
+    const t = el('table');
+    const cab = el('tr');
+    ['Item', 'Anúncio', 'Costume', 'Desconto', 'Lucro/un.', 'Disponível', 'Vendas 7d', 'Visto'].forEach(x => cab.appendChild(el('th', '', x)));
+    t.appendChild(cab);
+    [...d.achados].sort((a, b) => b.lucro - a.lucro).forEach(a => {
+      const tr = el('tr');
+      const ti = el('td', 'item');
+      if (a.icone) { const img = el('img'); img.src = a.icone; img.alt = ''; ti.appendChild(img); }
+      const nm = el('div'); nm.appendChild(el('span', '', a.nome)); nm.appendChild(el('small', '', a.categoria || '')); ti.appendChild(nm);
+      ti.style.cursor = 'pointer'; ti.title = 'Copiar o nome'; ti.onclick = () => api.radarItem(a.itemId);
+      tr.appendChild(ti);
+      tr.appendChild(el('td', '', `${fmt(a.preco)} z`));
+      tr.appendChild(el('td', '', `${fmt(a.media)} z`));
+      tr.appendChild(el('td', 'desc', `−${a.desconto}%`));
+      tr.appendChild(el('td', '', `${fmt(a.lucro)} z`));
+      tr.appendChild(el('td', '', fmt(a.estoque)));
+      tr.appendChild(el('td', '', fmt(a.negociacoes)));
+      tr.appendChild(el('td', '', new Date(a.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })));
+      t.appendChild(tr);
+    });
+    alvo.appendChild(t);
+  });
+</script>
+</body>
+</html>

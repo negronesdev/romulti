@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.log
+# A chave privada de assinatura NUNCA entra aqui (fica em Documentos\ROMulti-chave)
+*.pem

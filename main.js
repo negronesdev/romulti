@@ -961,8 +961,8 @@ ipcMain.on('radar:abrir', () => abrirRadar());
 let doacaoWin = null;
 ipcMain.on('doacao:abrir', () => {
   if (doacaoWin && !doacaoWin.isDestroyed()) return doacaoWin.focus();
-  doacaoWin = janelaFerramenta('doacao.html', 'Apoiar o ROMulti', 480, 560, () => {});
-  doacaoWin.setMinimumSize(420, 520);
+  doacaoWin = janelaFerramenta('doacao.html', 'Apoiar o ROMulti', 520, 620, () => {});
+  doacaoWin.setMinimumSize(460, 600);
   doacaoWin.on('closed', () => { doacaoWin = null; });
 });
 ipcMain.on('copiar', (_e, t) => { if (typeof t === 'string' && t.length < 200) require('electron').clipboard.writeText(t); });

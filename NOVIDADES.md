@@ -1,5 +1,8 @@
 # Novidades
 
+## 1.0.1
+- Primeira atualização automática: confere o caminho de atualização pelo GitHub.
+
 ## 1.0.0
 - Primeira versão pública, grátis.
 - 4 contas numa janela, cada uma com login separado; entrar de novo sozinho pelo Google ou Discord (🔑).

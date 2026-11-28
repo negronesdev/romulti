@@ -12,7 +12,7 @@ const path = require('path');
 const { mensagemAssinada, REPO } = require('./atualizar-assinatura.js');
 
 const AQUI = __dirname;
-const sh = (cmd, opts = {}) => execSync(cmd, { cwd: AQUI, stdio: ['ignore', 'pipe', 'inherit'], ...opts }).toString().trim();
+const sh = (cmd, opts = {}) => String(execSync(cmd, { cwd: AQUI, stdio: ['ignore', 'pipe', 'inherit'], ...opts }) ?? '').trim();
 const pare = msg => { console.error(`\nPAROU: ${msg}`); process.exit(1); };
 
 const versao = JSON.parse(fs.readFileSync(path.join(AQUI, 'package.json'), 'utf8')).version;

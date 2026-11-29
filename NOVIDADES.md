@@ -1,5 +1,10 @@
 # Novidades
 
+## 1.0.2
+- Bem mais leve com o 🍃 Ultra leve: as animações sem fim do menu do jogo (efeitos de evento) ficam pausadas nas contas fora de vista. Cada uma caiu de ~90% para ~12% de um núcleo.
+- A faxina também recarrega a conta fora de vista que fica com a CPU alta por 15 min.
+- Janela de doação sem barra de rolagem.
+
 ## 1.0.1
 - Primeira atualização automática: confere o caminho de atualização pelo GitHub.
 

@@ -79,6 +79,13 @@ O 🍃 Ultra leve usa as opções do próprio jogo, pelas telas dele (recarregar
 Depois (26/11/2026, 🍃 ligado, conta 1 à vista, 2 a 4 na economia, 1 live): **1,8 núcleo** (era 3,4) e 4,4 GB; placa de
 vídeo 0,75 núcleo (era 1,6); cada conta fora de vista 0,12 a 0,16 núcleo (era 0,3 a 0,4); a live 0,05.
 
+**Animações sem fim (29/11/2026):** o menu do topo do jogo tem ~19 animações CSS infinitas (efeitos de Black Friday e
+Temporada). A economia do jogo não as para, e o limitador de quadros do app (que troca o requestAnimationFrame) não as
+alcança: cada conta recalculava o estilo ~55 vezes por segundo numa página de 50 mil elementos (o chat sozinho tem ~10
+mil). Cada conta fora de vista gastava 80-95% de um núcleo e o app chegou a 4,5 núcleos. Com o 🍃, as animações
+infinitas das contas fora de vista ficam pausadas (`ANIMACOES` em `sonda.js`; as curtas seguem, porque o jogo pode
+esperar o fim delas): 10-14% por conta e o app em 2,3 núcleos.
+
 Na economia o jogo congela o painel de status (EXP, ping, "conectado"): a vigia usa os abates e o último evento da
 Análise de Caça nessas contas.
 

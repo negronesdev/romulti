@@ -1,7 +1,7 @@
 {
   "name": "romulti",
   "productName": "ROMulti",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Abre até 4 contas do Ragnarok Classic Idle numa janela só, com login separado e ferramentas de caçada. Grátis.",
   "author": "ROMulti",
   "main": "main.js",

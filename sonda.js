@@ -347,4 +347,24 @@ const ACORDAR = `(() => { ${BASE}
   return { ok: true };
 })()`;
 
-module.exports = { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE };
+// 🍃 Animações sem fim: o menu do topo do jogo tem ~19 animações CSS infinitas (efeitos de Black Friday e Temporada:
+// órbita, estrelas, raios, halo). Elas rodam a 60 quadros/s mesmo na Economia de energia, e cada quadro recalcula o
+// estilo de uma página com 50 mil elementos: em 29/11/2026 cada conta fora de vista gastava 80-95% de um núcleo; sem
+// elas, 20%. Aqui só as INFINITAS são pausadas (as curtas seguem, porque o jogo pode esperar o fim delas). Novas
+// janelas criam animações novas, então roda a cada ciclo. pausar=false solta todas (a conta voltou à tela).
+const ANIMACOES = pausar => `(() => { ${BASE}
+  if (!d) return { n: 0 };
+  let n = 0;
+  const lista = [...d.getAnimations({ subtree: true })];
+  const ir = r => { for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { lista.push(...e.shadowRoot.getAnimations()); ir(e.shadowRoot); } };
+  ir(d);
+  for (const a of lista) {
+    let infinita = false; try { infinita = a.effect && a.effect.getComputedTiming().iterations === Infinity; } catch {}
+    if (!infinita) continue;
+    if (${pausar ? 'true' : 'false'} && a.playState === 'running') { a.pause(); a.__romPausada = true; n++; }
+    else if (${pausar ? 'false' : 'true'} && a.playState === 'paused' && a.__romPausada) { a.play(); a.__romPausada = false; n++; }
+  }
+  return { n, total: lista.length };
+})()`;
+
+module.exports = { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE };

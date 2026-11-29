@@ -3,7 +3,7 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, Menu, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE } = require('./sonda.js');
+const { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE } = require('./sonda.js');
 const Mercado = require('./mercado.js');
 const Hunts = require('./hunts.js');
 const Atualizar = require('./atualizar.js');
@@ -308,6 +308,17 @@ async function aplicarUltraNa(i) {
       const r = await wc.executeJavaScript(ECONOMIA(false), true).catch(() => null);
       if (r?.ok) { u.ecoNossa = false; e.economia = false; appLog(`🍃 ${nome(i)}: economia de energia desligada`); }
     }
+    // As animações infinitas do menu do jogo (efeitos de evento) seguem a 60 quadros/s na economia e custavam ~0,8
+    // núcleo por conta (29/11/2026). Fora de vista ficam pausadas; a cada ciclo, porque janelas novas trazem animações
+    // novas. A conta que aparece volta a animar.
+    if (querEco) {
+      const r = await wc.executeJavaScript(ANIMACOES(true), true).catch(() => null);
+      if (r?.n && !u.animPausadas) appLog(`🍃 ${nome(i)}: ${r.n} animações sem fim pausadas (fora de vista)`);
+      if (r) u.animPausadas = true;
+    } else if (u.animPausadas) {
+      await wc.executeJavaScript(ANIMACOES(false), true).catch(() => null);
+      u.animPausadas = false;
+    }
   } finally { u.ocupado = false; }
 }
 function aplicarUltra() { for (let i = 0; i < TOTAL; i++) aplicarUltraNa(i).catch(() => {}); }
@@ -448,6 +459,11 @@ function desempenho() {
 // passou do limite é recarregada. A conta que a pessoa está usando só acima de um limite maior.
 const LIMITE_CONTA_MB = 1200, LIMITE_CONTA_A_VISTA_MB = 2500, LIMITE_LIVE_MB = 600;
 const faxinaFeita = [0, 0, 0, 0];
+// CPU também: em 27-28/11/2026 a memória das contas ficou abaixo do limite, mas a CPU de cada conta fora de vista subiu
+// devagar de 22% para 74% de um núcleo em 13 h. Com as animações pausadas, uma conta fora de vista fica em 10-15%; acima
+// de 40% em 3 medições seguidas (15 min), ela é recarregada também.
+const LIMITE_CPU_FORA = 40;
+const cpuAlta = [0, 0, 0, 0];
 function faxina() {
   let d;
   try { d = desempenho(); } catch { return; }
@@ -467,9 +483,11 @@ function faxina() {
     if (!x || reentrando[i] || estado[i].fase !== 'jogo') return;
     const usando = i === active && win?.isFocused();
     const limite = usando ? LIMITE_CONTA_A_VISTA_MB : LIMITE_CONTA_MB;
-    if (x.ram <= limite || agora - faxinaFeita[i] < 20 * 60e3) return;
-    faxinaFeita[i] = agora;
-    appLog(`🧹 ${nome(i)}: página com ${x.ram} MB (limite ${limite}), recarregando; o login volta sozinho`);
+    cpuAlta[i] = !naTela(i) && x.cpu > LIMITE_CPU_FORA ? cpuAlta[i] + 1 : 0;
+    const porCpu = cpuAlta[i] >= 3;
+    if ((x.ram <= limite && !porCpu) || agora - faxinaFeita[i] < 20 * 60e3) return;
+    faxinaFeita[i] = agora; cpuAlta[i] = 0;
+    appLog(`🧹 ${nome(i)}: ${porCpu && x.ram <= limite ? `CPU em ${x.cpu}% há 15 min fora de vista` : `página com ${x.ram} MB (limite ${limite})`}, recarregando; o login volta sozinho`);
     avisoBarra(`🧹 ${nome(i)}: liberando memória (volta ao jogo em 1 a 2 min)`);
     views[i].webContents.reload();
   });

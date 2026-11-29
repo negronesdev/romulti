@@ -67,6 +67,9 @@ const defaults = {
   // Contas fora do voto (sem votar sozinho e sem aviso): botão direito no 🗳 da aba. Em 29/11/2026 o usuário pediu para
   // ignorar a Conta 4, em que o jogo não contabiliza o voto.
   votoIgnorar: [false, false, false, false],
+  // 🍃 O perfil de gráficos que cada conta tinha antes do Ultra leve pôr "Muito leve" (pelo nome do personagem): volta
+  // quando o 🍃 é desligado. Em 29/11/2026 um amigo desligou o 🍃 e o jogo continuou pixelado.
+  perfilAntes: {},
   autoAcordar: true,    // 😴 acordar quando o jogo põe o personagem para dormir (30 min parado na cidade)
   voltarAoLider: true,  // 🌀 depois de morrer e voltar à cidade, teleportar até o líder do grupo
   bounds: { width: 1360, height: 820 }
@@ -289,7 +292,8 @@ function avisoGeral(titulo, corpo, aoClicar) {
 //  • toda conta que entra no jogo recebe o perfil "Muito leve" do jogo (1 vez por carga da página; fica gravado nela);
 //  • a conta que não está à vista entra na Economia de energia do jogo (ele para de desenhar o mapa; caçada e Bot
 //    seguem), e a que aparece sai dela na hora;
-//  • desligando o 🍃, só sai da economia a conta em que o app a ligou. O perfil fica (é o que a pessoa escolheu ao ligar).
+//  • desligando o 🍃, só sai da economia a conta em que o app a ligou, e o perfil volta ao que a conta tinha antes
+//    (guardado ao ligar; sem registro, "Equilibrado (padrão)" do jogo).
 const ultra = [0, 1, 2, 3].map(() => ({ perfilFeito: false, ecoNossa: false, ocupado: false }));
 const naTela = i => cfg.grid || i === active;
 
@@ -301,6 +305,7 @@ async function aplicarUltraNa(i) {
     if (cfg.ultra && !u.perfilFeito) {
       const r = await wc.executeJavaScript(PERFIL('muito-leve'), true).catch(err => ({ ok: false, motivo: String(err?.message || err) }));
       u.perfilFeito = !!r?.ok;
+      if (r?.ok && e.personagem && !cfg.perfilAntes[e.personagem]) { cfg.perfilAntes[e.personagem] = r.antes; saveCfg(); }
       appLog(`🍃 ${nome(i)}: perfil ${r?.ok ? `Muito leve${r.antes !== r.depois ? ` (era ${r.antes})` : ' (já estava)'}` : `não aplicado: ${r?.motivo || '?'}`}`);
     }
     const querEco = cfg.ultra && !naTela(i);
@@ -327,6 +332,19 @@ async function aplicarUltraNa(i) {
   } finally { u.ocupado = false; }
 }
 function aplicarUltra() { for (let i = 0; i < TOTAL; i++) aplicarUltraNa(i).catch(() => {}); }
+
+// 🍃 desligado: cada conta no jogo volta ao perfil de antes (ou ao padrão do jogo, se o app não viu o de antes)
+async function restaurarPerfis() {
+  for (let i = 0; i < TOTAL; i++) {
+    const u = ultra[i], e = estado[i], wc = views[i]?.webContents;
+    u.perfilFeito = false;
+    if (!wc || wc.isDestroyed() || e.fase !== 'jogo') continue;
+    const volta = (e.personagem && cfg.perfilAntes[e.personagem]) || 'equilibrado';
+    const r = await wc.executeJavaScript(PERFIL(volta), true).catch(() => null);
+    if (r?.ok && e.personagem) { delete cfg.perfilAntes[e.personagem]; saveCfg(); }
+    appLog(`🍃 ${nome(i)}: perfil de volta para ${volta}${r?.ok ? '' : ` (não deu: ${r?.motivo || '?'})`}`);
+  }
+}
 
 // ---------- 🔑 Entrar de novo com 1 clique ----------
 // O jogo não guarda o login (recarregou, volta para a entrada). Mas cada conta do app guarda a própria sessão do Google e
@@ -1007,7 +1025,7 @@ ipcMain.on('rename', (_e, { i, name }) => {
 ipcMain.on('toggle', (_e, key) => {
   if (!['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar', 'votoAuto'].includes(key)) return;
   cfg[key] = !cfg[key]; saveCfg();
-  if (key === 'ultra') views.forEach(v => aplicarMovimento(v.webContents));
+  if (key === 'ultra') { views.forEach(v => aplicarMovimento(v.webContents)); if (!cfg.ultra) restaurarPerfis().catch(() => {}); }
   applyVisibility(false);
 });
 ipcMain.on('fps', () => {

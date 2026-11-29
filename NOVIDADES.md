@@ -1,5 +1,8 @@
 # Novidades
 
+## 1.0.4
+- 🍃 Desligar o Ultra leve agora devolve o perfil de gráficos que cada conta tinha antes (antes ficava no "Muito leve", pixelado). Sem registro, volta para "Equilibrado (padrão)".
+
 ## 1.0.3
 - 🗳 Voto automático: quando o jogo libera o voto, o app vota sozinho no Top Idle e no IdleRank, sem trocar a aba que você está vendo. Se o site pedir login ou verificação, a janela aparece e o app avisa.
 - Botão direito no 🗳 da aba tira a conta do voto (sem votar e sem aviso).

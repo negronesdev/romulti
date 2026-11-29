@@ -69,6 +69,9 @@ Cuidado: a página do jogo pode ter mais de um iframe (a verificação da Cloudf
 Medido com as 4 contas no jogo e 1 live, antes das mudanças: 3,4 núcleos e 4,8 GB; a placa de vídeo sozinha 1,6 núcleo
 e 1 GB (o mapa WebGL de cada conta), cada conta 0,3 a 0,4 núcleo.
 
+Perfis do jogo: `qualidade` (Qualidade máxima), `equilibrado` (padrão), `leve`, `muito-leve`. Desligando o 🍃, cada
+conta volta ao perfil que tinha antes (`cfg.perfilAntes`, pelo personagem; sem registro, `equilibrado`).
+
 O 🍃 Ultra leve usa as opções do próprio jogo, pelas telas dele (recarregar derruba o login, então nada via localStorage):
 - perfil **Muito leve** (`#GraphicsOption .ds-perfil`, aberto por `#Escape .graphics`) em toda conta que entra no jogo;
 - **Economia de energia** (`#Escape .economia` liga; a tecla Esc desliga) nas contas fora de vista: o jogo pausa o

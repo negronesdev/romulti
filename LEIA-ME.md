@@ -148,6 +148,7 @@ Testado em 28/11/2026: 3 contas dormindo em Morroc e Amatsu acordaram.
   conta. Na 1ª vez cada conta precisa entrar no site pela janela de voto (o login fica na sessão da conta).
 - Captcha ou login pedido: a janela aparece e vira aviso. O app nunca entra em conta nem resolve captcha.
 - Testado em 29/11/2026: IdleRank nas Contas 2, 3 e 4; Top Idle nas Contas 2 e 4.
+- Botão direito no 🗳 da aba: a conta sai do voto (`cfg.votoIgnorar`, sem votar sozinho e sem aviso); o 🗳 vira 🚫.
 
 ## Fase 3 (do plano)
 

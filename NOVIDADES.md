@@ -2,6 +2,7 @@
 
 ## 1.0.3
 - 🗳 Voto automático: quando o jogo libera o voto, o app vota sozinho no Top Idle e no IdleRank, sem trocar a aba que você está vendo. Se o site pedir login ou verificação, a janela aparece e o app avisa.
+- Botão direito no 🗳 da aba tira a conta do voto (sem votar e sem aviso).
 - 🍃 As animações sem fim do menu do jogo ficam pausadas também na conta que está na tela (o app caiu para ~1,5 núcleo).
 
 ## 1.0.2

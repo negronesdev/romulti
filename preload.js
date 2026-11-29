@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   fps: () => ipcRenderer.send('fps'),
   live: i => ipcRenderer.send('live', i),
   votar: i => ipcRenderer.send('votar', i),
+  votoIgnorar: i => ipcRenderer.send('votoIgnorar', i),
   reentrar: i => ipcRenderer.send('reentrar', i),
   reentrarAuto: () => ipcRenderer.send('reentrarAuto'),
   pastaDados: () => ipcRenderer.send('pastaDados'),

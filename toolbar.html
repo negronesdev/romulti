@@ -126,9 +126,13 @@
       // 🗳 voto
       const bv = document.createElement('button');
       bv.textContent = '🗳';
-      bv.className = e.votoLiberado ? 'liberado' : 'apagado';
-      bv.title = e.votoLiberado ? 'Voto liberado: clique para votar' : (e.votoTexto || 'Nenhum voto liberado agora');
+      const ignorado = !!(st.votoIgnorar && st.votoIgnorar[i]);
+      bv.textContent = ignorado ? '🚫' : '🗳';
+      bv.className = !ignorado && e.votoLiberado ? 'liberado' : 'apagado';
+      bv.title = (ignorado ? 'Fora do voto (sem votar sozinho e sem aviso)' : e.votoLiberado ? 'Voto liberado: clique para votar' : (e.votoTexto || 'Nenhum voto liberado agora'))
+        + ' · botão direito: ' + (ignorado ? 'voltar ao voto' : 'ignorar o voto desta conta');
       bv.onclick = ev => { ev.stopPropagation(); api.votar(i); };
+      bv.oncontextmenu = ev => { ev.preventDefault(); ev.stopPropagation(); api.votoIgnorar(i); };
       mini.append(bl, bv);
       // 🔑 entrar de novo: só fora do jogo
       if (e.fase === 'entrada' || e.fase === 'personagens' || e.fase === 'provedor' || st.reentrando[i]) {

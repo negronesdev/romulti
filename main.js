@@ -64,6 +64,9 @@ const defaults = {
   entrada: [{}, {}, {}, {}],
   reentrarAuto: false,  // entrar de novo sozinho quando a conta cair para a tela de entrada
   votoAuto: true,       // 🗳 votar sozinho quando o jogo libera o voto
+  // Contas fora do voto (sem votar sozinho e sem aviso): botão direito no 🗳 da aba. Em 29/11/2026 o usuário pediu para
+  // ignorar a Conta 4, em que o jogo não contabiliza o voto.
+  votoIgnorar: [false, false, false, false],
   autoAcordar: true,    // 😴 acordar quando o jogo põe o personagem para dormir (30 min parado na cidade)
   voltarAoLider: true,  // 🌀 depois de morrer e voltar à cidade, teleportar até o líder do grupo
   bounds: { width: 1360, height: 820 }
@@ -545,7 +548,7 @@ function vigiar(i) {
     if (e.peso && e.pesoMax && e.peso / e.pesoMax >= 0.9) {
       avisar(i, 'peso', `Peso em ${Math.round(e.peso / e.pesoMax * 100)}%`, `${e.peso} / ${e.pesoMax}: o Bot para de coletar perto do limite`, 60);
     }
-    if (e.votoLiberado) { if (cfg.votoAuto) votarSozinho(i); else avisar(i, 'voto', 'Voto liberado', 'Clique em 🗳 na aba desta conta para votar', 6 * 60); }
+    if (e.votoLiberado && !cfg.votoIgnorar?.[i]) { if (cfg.votoAuto) votarSozinho(i); else avisar(i, 'voto', 'Voto liberado', 'Clique em 🗳 na aba desta conta para votar', 6 * 60); }
     if (!cfg.vigias) return;
     // Na Economia de energia o jogo congela o painel de status (EXP, ping e a marca "conectado" param de atualizar; visto em
     // 26/11/2026: Conta 4 "sem conexão" e Contas 2 e 3 "EXP parada" caçando normalmente). Aí o sinal de vida é a Análise de
@@ -941,7 +944,7 @@ function pushState() {
     active, names: cfg.names, grid: cfg.grid, ultra: cfg.ultra, muteHidden: cfg.muteHidden,
     vigias: cfg.vigias, avisos: cfg.avisos, fpsVista: cfg.fpsVista,
     livesAuto: cfg.lives.auto,
-    reentrarAuto: cfg.reentrarAuto, voltarAoLider: cfg.voltarAoLider, autoAcordar: cfg.autoAcordar, votoAuto: cfg.votoAuto,
+    reentrarAuto: cfg.reentrarAuto, voltarAoLider: cfg.voltarAoLider, autoAcordar: cfg.autoAcordar, votoAuto: cfg.votoAuto, votoIgnorar: cfg.votoIgnorar,
     reentrando: reentrando.map(Boolean),
     entrada: cfg.entrada.map(x => ({ provedor: x.provedor || '', personagem: x.personagem || '', temGoogle: !!x.google })),
     liveAberta: liveViews.map(v => v?.__login || ''),
@@ -1022,6 +1025,12 @@ ipcMain.on('live', (_e, i) => {
   pushState();
 });
 ipcMain.on('votar', (_e, i) => votar(Number(i)));
+ipcMain.on('votoIgnorar', (_e, i) => {
+  i = Number(i); if (!(i >= 0 && i < TOTAL)) return;
+  cfg.votoIgnorar = cfg.votoIgnorar || [false, false, false, false];
+  cfg.votoIgnorar[i] = !cfg.votoIgnorar[i]; saveCfg(); pushState();
+  avisoBarra(cfg.votoIgnorar[i] ? `🗳 ${nome(i)}: fora do voto (sem votar sozinho e sem aviso)` : `🗳 ${nome(i)}: de volta ao voto`);
+});
 ipcMain.on('reentrar', (_e, i) => reentrar(Number(i)));
 ipcMain.on('reentrarAuto', () => {
   cfg.reentrarAuto = !cfg.reentrarAuto; saveCfg(); pushState();

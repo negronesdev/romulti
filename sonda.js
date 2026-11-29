@@ -145,7 +145,8 @@ const ASSISTIR_LIVE = (pular = '', soLer = false) => `(async () => { ${BASE}
 
 // Abre a janela de voto do jogo e clica em "Votar" na primeira plataforma liberada. O jogo abre a página da plataforma
 // (window.open), que o app pega e mostra numa janela com a sessão desta conta.
-const ABRIR_VOTO = `(async () => { ${BASE}
+const ABRIR_VOTO = (pular = [], fechar = false) => `(async () => { ${BASE}
+  const pular = ${JSON.stringify(pular)};
   if (fase() !== 'jogo') return { ok: false, motivo: 'fora-do-jogo' };
   const top = sr('TopMenuIdle')?.querySelector('[data-action=voto]');
   const V0 = sr('VotoIdle');
@@ -157,10 +158,12 @@ const ABRIR_VOTO = `(async () => { ${BASE}
   // A aba "Votar" (e não a Loja)
   [...V.querySelectorAll('button, [role=tab]')].find(b => b.textContent.trim() === 'Votar' && !b.dataset.acao)?.click();
   await espera(300);
-  const b = V.querySelector('.vi-plat.is-livre [data-acao=votar]:not([disabled])');
-  if (!b) { if (!jaAberta) V.querySelector('.vi-close')?.click(); return { ok: false, motivo: 'nada-liberado' }; }
+  const b = [...V.querySelectorAll('.vi-plat.is-livre [data-acao=votar]:not([disabled])')]
+    .find(x => !pular.includes(x.dataset.plataforma || x.closest('.vi-plat')?.dataset.plataforma));
+  if (!b) { if (!jaAberta || ${fechar}) V.querySelector('.vi-close')?.click(); return { ok: false, motivo: 'nada-liberado' }; }
   b.click();
-  return { ok: true, plataforma: b.dataset.plataforma };
+  if (${fechar}) { await espera(1200); V.querySelector('.vi-close')?.click(); }
+  return { ok: true, plataforma: b.dataset.plataforma || b.closest('.vi-plat')?.dataset.plataforma };
 })()`;
 
 // 🍃 ECONOMIA DE ENERGIA do jogo: ele para de desenhar o mapa (Renderer.pausar) e mostra só um resumo (HP, SP, Bot, EXP/h,
@@ -367,4 +370,34 @@ const ANIMACOES = pausar => `(() => { ${BASE}
   return { n, total: lista.length };
 })()`;
 
-module.exports = { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE };
+// 🗳 Na página da plataforma de voto (Top Idle, IdleRank), já com o login dela na sessão da conta: clica no botão de
+// votar e lê o resultado. Conferido em 29/11/2026: no IdleRank é "Confirmar voto" e a resposta é "VOTO CONFIRMADO"; no
+// Top Idle, "Votar agora" (na 1ª vez, mais "Autorizar e votar") e o botão vira "Volte em 12h" (ou 24h) desligado.
+// Nunca entra em conta nem resolve captcha: login pedido ou captcha na tela = devolve para a pessoa.
+const CONFIRMAR_VOTO = `(async () => {
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const limpa = t => String(t || '').replace(/\\s+/g, ' ').trim();
+  let clicou = false, autorizou = false;
+  for (let k = 0; k < 25; k++) {
+    const txt = document.body ? document.body.innerText : '';
+    if (/voto confirmado|obrigad[oa] por votar|voto registrado|voto computado/i.test(txt)) return { r: 'confirmado' };
+    if ([...document.querySelectorAll('iframe')].some(f => /turnstile|challenges\\.cloudflare|recaptcha|hcaptcha/i.test(f.src))
+      || document.querySelector('.cf-turnstile, .g-recaptcha, .h-captcha')) return { r: 'captcha' };
+    const bs = [...document.querySelectorAll('button, a[role=button], input[type=submit]')].filter(vis);
+    const volte = bs.find(b => /volte em/i.test(b.textContent || b.value || ''));
+    if (volte) return { r: clicou ? 'confirmado' : 'aguardar', texto: limpa(volte.textContent) };
+    const quer = b => !b.disabled && /^(confirmar voto|votar)/i.test(limpa(b.textContent || b.value));
+    const b = bs.filter(quer).sort((x, y) => (/primary/.test(y.className) ? 1 : 0) - (/primary/.test(x.className) ? 1 : 0))[0];
+    if (b && !clicou) { b.click(); clicou = true; await espera(3500); continue; }
+    // Top Idle, na 1ª vez de cada código do jogo: "Receber recompensa pelo voto?" com o código já preenchido pelo jogo
+    // e o botão "Autorizar e votar" (visto em 29/11/2026). É o caminho normal para a recompensa chegar no jogo.
+    const autorizar = bs.find(x => !x.disabled && /^autorizar e votar/i.test(limpa(x.textContent)));
+    if (autorizar && !autorizou) { autorizar.click(); autorizou = true; await espera(4000); continue; }
+    if (!b && !clicou && k > 6 && /fazer login|entre para votar|entrar para votar/i.test(txt) && !/\\bsair\\b/i.test(txt)) return { r: 'login' };
+    await espera(1000);
+  }
+  return { r: clicou ? 'clicou-sem-resposta' : 'sem-botao', texto: limpa((document.body?.innerText || '').slice(0, 200)) };
+})()`;
+
+module.exports = { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, CONFIRMAR_VOTO, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE };

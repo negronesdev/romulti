@@ -21,7 +21,7 @@ Só Windows (64 bits).
   app abre. Nunca digita nem guarda senha: se o Google pedir senha ou código, ele para e avisa.
 - **📺 Assista e ganhe**: clica em "Assistir" na lista de lives do jogo e deixa a live tocando sem som (precisa da
   Twitch vinculada no jogo).
-- **🗳 Voto**: avisa quando o voto libera e abre a página da plataforma.
+- **🗳 Voto automático**: quando o jogo libera o voto, vota sozinho no Top Idle e no IdleRank (com o login de cada site guardado na conta). Se o site pedir login ou verificação, mostra a janela e avisa.
 - **📊 Painel**: as 4 contas e a **Melhor hunt** (EXP/h e zeny/h por mapa).
 - **📡 Radar do Mercado**: itens bem abaixo do preço de costume. A compra é sempre sua.
 - **🌀 Voltar à hunt**: depois de morrer, usa o "Teleportar até o líder" do grupo do jogo.

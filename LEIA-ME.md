@@ -83,7 +83,7 @@ vídeo 0,75 núcleo (era 1,6); cada conta fora de vista 0,12 a 0,16 núcleo (era
 Temporada). A economia do jogo não as para, e o limitador de quadros do app (que troca o requestAnimationFrame) não as
 alcança: cada conta recalculava o estilo ~55 vezes por segundo numa página de 50 mil elementos (o chat sozinho tem ~10
 mil). Cada conta fora de vista gastava 80-95% de um núcleo e o app chegou a 4,5 núcleos. Com o 🍃, as animações
-infinitas das contas fora de vista ficam pausadas (`ANIMACOES` em `sonda.js`; as curtas seguem, porque o jogo pode
+infinitas ficam pausadas em todas as contas (também na que está na tela, desde 29/11/2026) (`ANIMACOES` em `sonda.js`; as curtas seguem, porque o jogo pode
 esperar o fim delas): 10-14% por conta e o app em 2,3 núcleos.
 
 Na economia o jogo congela o painel de status (EXP, ping, "conectado"): a vigia usa os abates e o último evento da
@@ -137,6 +137,17 @@ Testado em 28/11/2026: 3 contas dormindo em Morroc e Amatsu acordaram.
   %TEMP% espera o app sair e troca o arquivo; o botão ⬆ da barra faz isso na hora e reabre. Se o release pedir outro
   Electron, o app só avisa e abre a página para baixar o zip novo.
 - 💜 Doação: `doacao.html` (endereço e QR da carteira Solana do PokeMulti; `qrcode.js`, licença MIT).
+
+## 🗳 Voto automático (29/11/2026)
+
+- Quando a sonda vê `votoLiberado`, `votarSozinho` roda `ABRIR_VOTO(pular, fechar=true)` sem trocar a aba (no máximo 1
+  tentativa a cada 15 min por conta). A página da plataforma abre numa janela ESCONDIDA na sessão da conta e
+  `CONFIRMAR_VOTO` clica: IdleRank "Confirmar voto" → "VOTO CONFIRMADO"; Top Idle "Votar agora" (na 1ª vez de cada
+  código do jogo, mais "Autorizar e votar", com o código preenchido pelo jogo) → o botão vira "Volte em 12h/24h".
+- O site conta o voto pelo login DELE: se já mostra "Volte em …", aquela plataforma fica de lado o tempo dito, nesta
+  conta. Na 1ª vez cada conta precisa entrar no site pela janela de voto (o login fica na sessão da conta).
+- Captcha ou login pedido: a janela aparece e vira aviso. O app nunca entra em conta nem resolve captcha.
+- Testado em 29/11/2026: IdleRank nas Contas 2, 3 e 4; Top Idle nas Contas 2 e 4.
 
 ## Fase 3 (do plano)
 

@@ -49,6 +49,7 @@
     <button id="muteHidden" title="Só a conta à vista toca som">🔇</button>
     <span class="sep"></span>
     <button id="reentrarAuto" title="Entrar sozinho: ao abrir o app e quando uma conta cair, entra de novo pelo Google/Discord com o mesmo personagem (no máximo 3 vezes por hora por conta)">🔑</button>
+    <button id="votoAuto" title="Voto automático: quando o jogo libera o voto, o app vota sozinho na plataforma (se o site pedir login ou verificação, ele mostra a janela e avisa)">🗳</button>
     <button id="autoAcordar" title="Auto acordar: quando o jogo põe o personagem para dormir por ficar 30 min parado na cidade, clica em &quot;Acordar agora&quot; (o sono escolhido por você não é tocado)">😴</button>
     <button id="voltarAoLider" title="Voltar à hunt: quando o personagem morre e volta à cidade, usa o &quot;Teleportar até o líder&quot; do grupo do jogo">🌀</button>
     <button id="vigias" title="Vigias: recarrega a conta presa no carregamento e avisa quando uma conta cai ou fica parada">🛟</button>
@@ -147,7 +148,7 @@
       aba.addEventListener('auxclick', ev => { if (ev.button === 1) api.reload(i); });
       abas.appendChild(aba);
     });
-    for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'reentrarAuto', 'voltarAoLider', 'autoAcordar']) document.getElementById(k).classList.toggle('on', !!st[k]);
+    for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'reentrarAuto', 'voltarAoLider', 'autoAcordar', 'votoAuto']) document.getElementById(k).classList.toggle('on', !!st[k]);
     document.getElementById('fps').textContent = st.fpsVista ? `🎞${st.fpsVista}` : '🎞∞';
     document.getElementById('aviso').textContent = st.aviso || '';
     const at = st.atualizacao || {}, bAt = document.getElementById('atualizar');
@@ -157,7 +158,7 @@
     document.getElementById('doacao').title = `ROMulti ${st.versao || ''} · grátis · apoiar com cripto`;
   }
 
-  for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar']) document.getElementById(k).onclick = () => api.toggle(k);
+  for (const k of ['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar', 'votoAuto']) document.getElementById(k).onclick = () => api.toggle(k);
   document.getElementById('fps').onclick = () => api.fps();
   document.getElementById('reentrarAuto').onclick = () => api.reentrarAuto();
   document.getElementById('reloadAll').onclick = () => api.reloadAll();

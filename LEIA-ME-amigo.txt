@@ -26,6 +26,8 @@ BOTÕES DA BARRA
   coloca o jogo no perfil Muito leve e liga a economia de energia nas contas que não
   estão na tela) · 🔇 só a conta da tela com som.
 - 🔑 (no canto): entrar sozinho ao abrir o app e quando uma conta cair.
+- 🗳 (na barra): voto automático. Na 1ª vez, entre no Top Idle e no IdleRank pela janela de voto de
+  cada conta; depois o app vota sozinho quando o jogo liberar.
 - 😴 auto acordar: quando o jogo põe o personagem para dormir (30 min parado na cidade), clica em "Acordar agora".
 - 🌀 voltar à hunt: quando o personagem morre, usa o "Teleportar até o líder" do grupo do jogo.
 - 🛟 vigias · 🔔 avisos do Windows · ⟳ recarregar todas · 📁 pasta de dados · 💜 apoiar.

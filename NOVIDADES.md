@@ -1,5 +1,9 @@
 # Novidades
 
+## 1.0.3
+- 🗳 Voto automático: quando o jogo libera o voto, o app vota sozinho no Top Idle e no IdleRank, sem trocar a aba que você está vendo. Se o site pedir login ou verificação, a janela aparece e o app avisa.
+- 🍃 As animações sem fim do menu do jogo ficam pausadas também na conta que está na tela (o app caiu para ~1,5 núcleo).
+
 ## 1.0.2
 - Bem mais leve com o 🍃 Ultra leve: as animações sem fim do menu do jogo (efeitos de evento) ficam pausadas nas contas fora de vista. Cada uma caiu de ~90% para ~12% de um núcleo.
 - A faxina também recarrega a conta fora de vista que fica com a CPU alta por 15 min.

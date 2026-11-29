@@ -3,7 +3,7 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, Menu, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE } = require('./sonda.js');
+const { SONDA, IR_AO_LIDER, OK_DA_RECUSA, ACORDAR, ANIMACOES, CONFIRMAR_VOTO, ASSISTIR_LIVE, ABRIR_VOTO, ECONOMIA, PERFIL, ENTRAR_SOCIAL, ESCOLHER_PERSONAGEM, PASSO_DO_PROVEDOR, GRAVAR_CONTA_GOOGLE } = require('./sonda.js');
 const Mercado = require('./mercado.js');
 const Hunts = require('./hunts.js');
 const Atualizar = require('./atualizar.js');
@@ -63,6 +63,7 @@ const defaults = {
   // Google escolhida e o personagem. Só nomes; nenhuma senha passa pelo app.
   entrada: [{}, {}, {}, {}],
   reentrarAuto: false,  // entrar de novo sozinho quando a conta cair para a tela de entrada
+  votoAuto: true,       // 🗳 votar sozinho quando o jogo libera o voto
   autoAcordar: true,    // 😴 acordar quando o jogo põe o personagem para dormir (30 min parado na cidade)
   voltarAoLider: true,  // 🌀 depois de morrer e voltar à cidade, teleportar até o líder do grupo
   bounds: { width: 1360, height: 820 }
@@ -309,11 +310,12 @@ async function aplicarUltraNa(i) {
       if (r?.ok) { u.ecoNossa = false; e.economia = false; appLog(`🍃 ${nome(i)}: economia de energia desligada`); }
     }
     // As animações infinitas do menu do jogo (efeitos de evento) seguem a 60 quadros/s na economia e custavam ~0,8
-    // núcleo por conta (29/11/2026). Fora de vista ficam pausadas; a cada ciclo, porque janelas novas trazem animações
-    // novas. A conta que aparece volta a animar.
-    if (querEco) {
+    // núcleo por conta (29/11/2026). Com o 🍃 ficam pausadas em todas as contas, também na que está na tela (pedido do
+    // usuário em 29/11/2026: os enfeites param, o jogo não); a cada ciclo, porque janelas novas trazem animações novas.
+    // Desligando o 🍃, voltam a animar.
+    if (cfg.ultra) {
       const r = await wc.executeJavaScript(ANIMACOES(true), true).catch(() => null);
-      if (r?.n && !u.animPausadas) appLog(`🍃 ${nome(i)}: ${r.n} animações sem fim pausadas (fora de vista)`);
+      if (r?.n && !u.animPausadas) appLog(`🍃 ${nome(i)}: ${r.n} animações sem fim pausadas`);
       if (r) u.animPausadas = true;
     } else if (u.animPausadas) {
       await wc.executeJavaScript(ANIMACOES(false), true).catch(() => null);
@@ -543,7 +545,7 @@ function vigiar(i) {
     if (e.peso && e.pesoMax && e.peso / e.pesoMax >= 0.9) {
       avisar(i, 'peso', `Peso em ${Math.round(e.peso / e.pesoMax * 100)}%`, `${e.peso} / ${e.pesoMax}: o Bot para de coletar perto do limite`, 60);
     }
-    if (e.votoLiberado) avisar(i, 'voto', 'Voto liberado', 'Clique em 🗳 na aba desta conta para votar', 6 * 60);
+    if (e.votoLiberado) { if (cfg.votoAuto) votarSozinho(i); else avisar(i, 'voto', 'Voto liberado', 'Clique em 🗳 na aba desta conta para votar', 6 * 60); }
     if (!cfg.vigias) return;
     // Na Economia de energia o jogo congela o painel de status (EXP, ping e a marca "conectado" param de atualizar; visto em
     // 26/11/2026: Conta 4 "sem conexão" e Contas 2 e 3 "EXP parada" caçando normalmente). Aí o sinal de vida é a Análise de
@@ -765,12 +767,13 @@ function abrirJanelaDeVoto(i, url) {
   // O jogo tenta abrir pela página e, se ela "não abrir", pelo quadro: o mesmo endereço chega 2 vezes seguidas
   if (votoUltimo[i].url === url && Date.now() - votoUltimo[i].em < 5000) return;
   votoUltimo[i] = { url, em: Date.now() };
+  const auto = Date.now() - votoAutoEm[i] < 60e3; // aberto pelo voto automático: janela escondida e clique sozinho
   const part = `persist:conta${i + 1}`;
   let w = votoWins[i];
   if (!w || w.isDestroyed()) {
     w = votoWins[i] = new BrowserWindow({
-      width: 1000, height: 780, autoHideMenuBar: true, title: `Voto · ${nome(i)}`,
-      webPreferences: { partition: part, contextIsolation: true, sandbox: true }
+      width: 1000, height: 780, autoHideMenuBar: true, title: `Voto · ${nome(i)}`, show: !auto,
+      webPreferences: { partition: part, contextIsolation: true, sandbox: true, backgroundThrottling: false }
     });
     w.webContents.setWindowOpenHandler(({ url: u }) => {
       // Login da plataforma (Google, Discord...) abre em pop-up na mesma sessão
@@ -779,8 +782,63 @@ function abrirJanelaDeVoto(i, url) {
     w.on('page-title-updated', ev => ev.preventDefault());
   }
   w.loadURL(url);
-  w.show(); w.focus();
-  appLog(`🗳 ${nome(i)}: janela de voto aberta (${new URL(url).hostname})`);
+  if (!auto) { w.show(); w.focus(); }
+  const host = new URL(url).hostname;
+  appLog(`🗳 ${nome(i)}: janela de voto aberta (${host}${auto ? ', automático' : ''})`);
+  if (auto) w.webContents.once('did-finish-load', () => confirmarVoto(i, w, host).catch(err => appLog(`🗳 ${nome(i)}: erro no voto automático: ${err.message}`)));
+}
+
+// ---------- 🗳 Voto automático ----------
+// Quando o jogo marca o voto liberado, o app faz o que a pessoa faria: abre a janela de voto do jogo (sem trocar a aba
+// que está na tela), clica em "Votar" na plataforma liberada e, na página dela (janela escondida, com o login da
+// plataforma guardado na sessão da conta), clica em votar. Testado em 29/11/2026 no IdleRank: "VOTO CONFIRMADO".
+// O site conta o voto pelo login DELE, não pela conta do jogo: se ele disser "Volte em 12h", a plataforma fica de lado
+// esse tempo nesta conta. Login pedido ou captcha: a janela aparece e a pessoa resolve (o app nunca entra nem resolve).
+const votoAutoEm = [0, 0, 0, 0];
+const votoEspera = [{}, {}, {}, {}]; // plataforma -> até quando não tentar
+const platDoHost = host => (/topidle|top-idle/i.test(host) ? 'topidle' : /idlerank/i.test(host) ? 'idlerank' : host);
+function horasDe(t) {
+  const h = /(\d+)\s*h/i.exec(t), m = /(\d+)\s*min/i.exec(t);
+  const ms = (h ? Number(h[1]) * 3600e3 : 0) + (m ? Number(m[1]) * 60e3 : 0);
+  return ms || 12 * 3600e3;
+}
+async function votarSozinho(i) {
+  const agora = Date.now();
+  if (reentrando[i] || agora - votoAutoEm[i] < 15 * 60e3) return; // no máximo 1 tentativa a cada 15 min por conta
+  const pular = Object.entries(votoEspera[i]).filter(([, ate]) => ate > agora).map(([p]) => p);
+  votoAutoEm[i] = agora;
+  votoClicado[i] = agora;
+  const r = await views[i].webContents.executeJavaScript(ABRIR_VOTO(pular, true), true).catch(err => ({ ok: false, motivo: String(err?.message || err) }));
+  if (r?.ok) appLog(`🗳 ${nome(i)}: voto automático, cliquei em Votar (${r.plataforma})`);
+  else { votoClicado[i] = 0; if (r?.motivo !== 'nada-liberado') appLog(`🗳 ${nome(i)}: voto automático não abriu (${r?.motivo || '?'})`); }
+}
+async function confirmarVoto(i, w, host) {
+  const plat = platDoHost(host);
+  const r = await w.webContents.executeJavaScript(CONFIRMAR_VOTO, true).catch(err => ({ r: 'erro', texto: err.message }));
+  const fecha = () => setTimeout(() => { if (!w.isDestroyed() && !w.isVisible()) w.close(); }, 3000);
+  if (r?.r === 'confirmado') {
+    appLog(`🗳 ${nome(i)}: voto confirmado no ${plat}`);
+    avisoBarra(`🗳 ${nome(i)}: voto confirmado (${plat})`);
+    votoAutoEm[i] = Date.now() - 14 * 60e3; // a outra plataforma pode estar liberada: tenta de novo em ~1 min
+    return fecha();
+  }
+  if (r?.r === 'aguardar') {
+    const ms = horasDe(r.texto || '');
+    votoEspera[i][plat] = Date.now() + ms;
+    appLog(`🗳 ${nome(i)}: ${plat} diz "${r.texto}" (o login do site já votou); tento de novo em ${Math.round(ms / 3600e3 * 10) / 10} h`);
+    votoAutoEm[i] = Date.now() - 14 * 60e3;
+    return fecha();
+  }
+  if (r?.r === 'captcha' || r?.r === 'login') {
+    votoEspera[i][plat] = Date.now() + 3600e3;
+    if (!w.isDestroyed()) { w.show(); w.focus(); }
+    avisar(i, 'voto-' + plat, r.r === 'captcha' ? `Voto no ${plat}: o site pediu verificação` : `Voto no ${plat}: entre no site uma vez`,
+      r.r === 'captcha' ? 'A janela do voto está aberta: confirme você' : 'A janela do voto está aberta: entre com a sua conta do site e vote; depois o app vota sozinho', 60);
+    return;
+  }
+  votoEspera[i][plat] = Date.now() + 3600e3;
+  appLog(`🗳 ${nome(i)}: voto automático no ${plat} sem resposta clara (${r?.r}: ${(r?.texto || '').slice(0, 120)}); tento de novo em 1 h`);
+  fecha();
 }
 
 // O endereço da plataforma vem do servidor do jogo: qualquer página de fora que o jogo abrir logo depois do clique em
@@ -789,7 +847,7 @@ const votoClicado = [0, 0, 0, 0];
 async function votar(i) {
   select(i);
   votoClicado[i] = Date.now();
-  const r = await views[i].webContents.executeJavaScript(ABRIR_VOTO, true).catch(err => ({ ok: false, motivo: String(err?.message || err) }));
+  const r = await views[i].webContents.executeJavaScript(ABRIR_VOTO(), true).catch(err => ({ ok: false, motivo: String(err?.message || err) }));
   if (r?.ok) appLog(`🗳 ${nome(i)}: cliquei em Votar (${r.plataforma})`);
   else { votoClicado[i] = 0; avisoBarra(`🗳 ${nome(i)}: ${r?.motivo === 'nada-liberado' ? 'nenhum voto liberado agora' : `não abriu (${r?.motivo || '?'})`}`); }
 }
@@ -883,7 +941,7 @@ function pushState() {
     active, names: cfg.names, grid: cfg.grid, ultra: cfg.ultra, muteHidden: cfg.muteHidden,
     vigias: cfg.vigias, avisos: cfg.avisos, fpsVista: cfg.fpsVista,
     livesAuto: cfg.lives.auto,
-    reentrarAuto: cfg.reentrarAuto, voltarAoLider: cfg.voltarAoLider, autoAcordar: cfg.autoAcordar,
+    reentrarAuto: cfg.reentrarAuto, voltarAoLider: cfg.voltarAoLider, autoAcordar: cfg.autoAcordar, votoAuto: cfg.votoAuto,
     reentrando: reentrando.map(Boolean),
     entrada: cfg.entrada.map(x => ({ provedor: x.provedor || '', personagem: x.personagem || '', temGoogle: !!x.google })),
     liveAberta: liveViews.map(v => v?.__login || ''),
@@ -944,7 +1002,7 @@ ipcMain.on('rename', (_e, { i, name }) => {
   if (typeof name === 'string' && name.trim()) { cfg.names[i] = name.trim().slice(0, 24); saveCfg(); pushState(); }
 });
 ipcMain.on('toggle', (_e, key) => {
-  if (!['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar'].includes(key)) return;
+  if (!['grid', 'ultra', 'muteHidden', 'vigias', 'avisos', 'voltarAoLider', 'autoAcordar', 'votoAuto'].includes(key)) return;
   cfg[key] = !cfg[key]; saveCfg();
   if (key === 'ultra') views.forEach(v => aplicarMovimento(v.webContents));
   applyVisibility(false);

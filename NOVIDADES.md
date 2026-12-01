@@ -1,5 +1,8 @@
 # Novidades
 
+## 1.0.5
+- 🔧 Manutenção do jogo: quando o jogo recusa a entrada de todas as contas ao mesmo tempo, o app entende que o servidor está fora, avisa uma vez só e testa a cada 5 min. Quando o jogo volta, as contas entram sozinhas, uma por vez (antes desistiam depois de 4 tentativas e ficavam paradas).
+
 ## 1.0.4
 - 🍃 Desligar o Ultra leve agora devolve o perfil de gráficos que cada conta tinha antes (antes ficava no "Muito leve", pixelado). Sem registro, volta para "Equilibrado (padrão)".
 

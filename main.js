@@ -354,6 +354,16 @@ async function restaurarPerfis() {
 const reentrando = [null, null, null, null]; // { desde, passos, ultimoPasso }
 const reentradasNaHora = [[], [], [], []];
 
+// 🔧 Manutenção do jogo. Em 01/12/2026 o jogo ficou em manutenção das 8h às 10h: as 4 contas caíram juntas e o login
+// pelo Google passou a ser recusado em todas ("não deu para entrar sozinho desta vez"). O app desistia de cada uma
+// depois de 4 recusas e as contas ficavam paradas até alguém reabrir. Agora: 3 contas (ou todas, se forem menos) com
+// 2 recusas seguidas em 10 min = servidor fora. O app para de insistir, testa a entrada com UMA conta a cada 5 min e,
+// quando ela entra, faz as outras entrarem, uma a cada 20 s. Na reabertura do app a recusa costuma ser 1 só (passa na
+// 2ª tentativa), por isso a regra pede 2 por conta.
+const recusada = [null, null, null, null]; // { em, n } da última recusa de cada conta
+let manutencao = null; // { desde, proximo, testes, avisouDemora }
+const MANUT_TESTE = 5 * 60e3;
+
 function podeReentrar(i) { return !!cfg.entrada[i]?.provedor; }
 
 function reentrar(i, motivo = 'pedido') {
@@ -377,8 +387,9 @@ function fimDaReentrada(i, ok, porque) {
   layout(); // volta para fora da tela
   const seg = Math.round((Date.now() - r.desde) / 1000);
   appLog(`🔑 ${nome(i)}: ${ok ? `entrou de novo em ${seg} s` : `não entrou sozinha (${porque})`} · passos: ${r.passos.join(' → ') || '-'}`);
-  if (ok) avisoBarra(`🔑 ${nome(i)}: de volta ao jogo (${seg} s)`);
-  else { select(i); win.show(); avisar(i, 'reentrar', 'Não consegui entrar sozinho', porque, 1); }
+  if (ok) { avisoBarra(`🔑 ${nome(i)}: de volta ao jogo (${seg} s)`); if (manutencao) sairDaManutencao(i); }
+  else if (r.teste) { if (manutencao) manutencao.proximo = Date.now() + MANUT_TESTE; appLog('🔧 o jogo ainda recusa a entrada; novo teste em 5 min'); }
+  else if (!manutencao) { select(i); win.show(); avisar(i, 'reentrar', 'Não consegui entrar sozinho', porque, 1); }
   pushState();
 }
 
@@ -426,6 +437,9 @@ async function passoDaReentrada(i) {
       if (res?.recusa) {
         r.recusas = (r.recusas || 0) + 1;
         r.passos.push('recusado');
+        recusada[i] = { em: Date.now(), n: r.recusas };
+        if (r.teste) return fimDaReentrada(i, false, 'o jogo ainda recusa a entrada');
+        if (entrarEmManutencao()) return;
         if (r.recusas > 4) return fimDaReentrada(i, false, 'o jogo recusou a entrada 4 vezes seguidas');
         appLog(`🔑 ${nome(i)}: o jogo recusou a entrada (${r.recusas}ª vez); tento de novo em ${40 + i * 10} s`);
         r.ultimoPasso = Date.now() + (40 + i * 10) * 1000;
@@ -437,8 +451,73 @@ async function passoDaReentrada(i) {
 }
 setInterval(() => { for (let i = 0; i < TOTAL; i++) if (reentrando[i]) passoDaReentrada(i).catch(() => {}); }, 2000);
 
+// 🔧 Várias contas recusadas ao mesmo tempo: o problema é o servidor, não a conta
+function entrarEmManutencao() {
+  if (manutencao) return true;
+  if (!cfg.reentrarAuto) return false;
+  const agora = Date.now();
+  const contas = [...Array(TOTAL).keys()].filter(podeReentrar);
+  const recusadas = contas.filter(j => recusada[j] && recusada[j].n >= 2 && agora - recusada[j].em < 10 * 60e3);
+  if (contas.length < 2 || recusadas.length < Math.min(3, contas.length)) return false;
+  manutencao = { desde: agora, proximo: agora + MANUT_TESTE, testes: 0, avisouDemora: false };
+  for (const j of contas) if (reentrando[j]) fimDaReentrada(j, false, 'servidor em manutenção ou fora do ar');
+  notificar('O jogo está recusando a entrada de todas as contas', 'Deve ser manutenção. Testo a cada 5 min e entro sozinho quando voltar');
+  appLog(`🔧 ${recusadas.length} contas recusadas ao mesmo tempo: servidor em manutenção ou fora do ar`);
+  pushState();
+  return true;
+}
+
+function sairDaManutencao(i) {
+  const min = Math.round((Date.now() - manutencao.desde) / 60e3);
+  manutencao = null;
+  recusada.fill(null);
+  notificar('O jogo voltou', `${nome(i)} entrou depois de ${min} min fora; as outras contas entram em seguida`);
+  let k = 0;
+  for (let j = 0; j < TOTAL; j++) {
+    if (j === i || !podeReentrar(j) || reentrando[j] || estado[j]?.fase === 'jogo') continue;
+    setTimeout(() => {
+      if (estado[j]?.fase === 'jogo' || reentrando[j]) return;
+      views[j].webContents.reload(); // tira a caixa da recusa e volta para a tela de entrada
+      setTimeout(() => reentrar(j, 'o jogo voltou'), 6000);
+    }, 3000 + (k++) * 20e3);
+  }
+  pushState();
+}
+
+// Teste da manutenção: uma conta por vez (alternando), a cada 5 min
+setInterval(() => {
+  if (!manutencao || Date.now() < manutencao.proximo || reentrando.some(r => r?.teste)) return;
+  const contas = [...Array(TOTAL).keys()].filter(j => podeReentrar(j) && estado[j]?.fase !== 'jogo');
+  if (!cfg.reentrarAuto || !contas.length) { manutencao = null; pushState(); return; }
+  const i = contas[manutencao.testes++ % contas.length];
+  manutencao.proximo = Date.now() + MANUT_TESTE;
+  if (Date.now() - manutencao.desde > 4 * 3600e3 && !manutencao.avisouDemora) {
+    manutencao.avisouDemora = true;
+    notificar('O jogo segue recusando a entrada há 4 h', 'Continuo testando a cada 5 min; confira os avisos do jogo');
+  }
+  appLog(`🔧 testando a entrada com a ${nome(i)}`);
+  views[i].webContents.reload();
+  setTimeout(() => {
+    if (!manutencao || reentrando[i]) return;
+    reentrar(i, 'teste da manutenção');
+    if (reentrando[i]) reentrando[i].teste = true;
+  }, 6000);
+}, 30e3);
+
+// Aviso que não é de uma conta só
+function notificar(titulo, corpo) {
+  appLog(`🔔 ${titulo}${corpo ? ` — ${corpo}` : ''}`);
+  avisoBarra(`🔔 ${titulo}`);
+  if (cfg.avisos && Notification.isSupported()) {
+    const n = new Notification({ title: 'ROMulti', body: corpo ? `${titulo}\n${corpo}` : titulo, silent: false });
+    n.on('click', () => { win.show(); win.focus(); });
+    n.show();
+  }
+}
+
 // Automático: no máximo 3 vezes por hora por conta (se o jogo estiver derrubando, não fica num laço)
 function reentrarSozinho(i, motivo) {
+  if (manutencao) return; // o teste da manutenção cuida da volta
   const agora = Date.now();
   reentradasNaHora[i] = reentradasNaHora[i].filter(t => agora - t < 3600e3);
   if (reentradasNaHora[i].length >= 3) { avisar(i, 'caiu', 'A conta caiu de novo', 'Já entrei 3 vezes nesta hora: confira o que está acontecendo', 30); return; }
@@ -601,7 +680,7 @@ function vigiar(i) {
   if (!cfg.vigias) return;
   if (e.fase === 'carregando' || e.fase === 'erro') {
     v.carregandoDesde ||= agora;
-    if (agora - v.carregandoDesde > 3 * 60e3) recarregar(i, 'presa no carregamento');
+    if (agora - v.carregandoDesde > 3 * 60e3 && !manutencao) recarregar(i, 'presa no carregamento');
   } else v.carregandoDesde = v.semConexaoDesde = v.expParadaDesde = 0;
 }
 

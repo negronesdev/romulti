@@ -156,3 +156,11 @@ Testado em 28/11/2026: 3 contas dormindo em Morroc e Amatsu acordaram.
 ## Fase 3 (do plano)
 
 Alertas de MVP e de carta, copiar perfil do Bot, lembretes, Sniper com teto, Precificador de equipamento (refino e runas).
+
+## 🔧 Manutenção do jogo
+
+Quando 3 contas (ou todas, se forem menos) têm 2 recusas seguidas de entrada em 10 min (`recusada[]`), o app entende que
+o servidor está fora (visto na manutenção de 01/12/2026, 8h–10h). Para todas as entradas sem avisar uma por uma, manda
+um aviso só, suspende a recarga de "presa no carregamento" e o 🔑 automático, e a cada 5 min recarrega uma conta
+(alternando) e tenta entrar (`reentrando[i].teste`, desiste na 1ª recusa). Quando uma entra, as outras são recarregadas
+e entram, uma a cada 20 s. Depois de 4 h ainda fora, avisa de novo e continua testando.

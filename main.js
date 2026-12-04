@@ -166,7 +166,16 @@ const FPS_SCRIPT = `(() => {
   }
 })();`;
 // Entrando de novo (🔑), a conta fora de vista usa 30 quadros/s: a 5, o carregamento do jogo levava 140 s (26/11/2026)
-const fpsFor = i => (i === active ? cfg.fpsVista : reentrando[i] ? 30 : cfg.grid ? cfg.gridFps : cfg.fundoFps);
+// Janela sem foco: a conta à vista cai para no máximo 10 quadros/s. Com um monitor só, o ROMulti e o Pokeidle Multi se
+// cobrem, e a janela de trás seguia desenhando no limite normal (a detecção de janela coberta fica desligada, para não
+// congelar minimizado). A conta entrando (🔑) segue a 30.
+const FPS_SEM_FOCO = 10;
+const semFoco = () => !!win && !win.isDestroyed() && !win.isFocused();
+const fpsFor = i => {
+  if (reentrando[i] && i !== active) return 30;
+  const f = i === active ? cfg.fpsVista : cfg.grid ? cfg.gridFps : cfg.fundoFps;
+  return semFoco() ? Math.min(f || FPS_SEM_FOCO, FPS_SEM_FOCO) : f;
+};
 function applyFps(wc, i) {
   if (wc.isDestroyed()) return;
   wc.executeJavaScript(`window.__romFpsLimite = ${Number(fpsFor(i)) || 0}; ${FPS_SCRIPT}`).catch(() => {});
@@ -1078,6 +1087,10 @@ function createWindow() {
   applyVisibility();
 
   win.on('resize', layout);
+  // Foco: a conta à vista volta ao limite normal; sem foco, cai para FPS_SEM_FOCO (ver fpsFor)
+  const fpsDoFoco = () => views.forEach((v, i) => applyFps(v.webContents, i));
+  win.on('focus', fpsDoFoco);
+  win.on('blur', fpsDoFoco);
   win.on('close', () => {
     appLog('janela principal fechando');
     flushAll();

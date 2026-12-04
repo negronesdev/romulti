@@ -1,5 +1,8 @@
 # Novidades
 
+## 1.0.6
+- 🎞 Limite de quadros mais leve: a conta espera a vez do próximo quadro em vez de acordar 60 vezes por segundo para pular os que sobram. Mesmo desenho, menos processador em todas as contas.
+
 ## 1.0.5
 - 🔧 Manutenção do jogo: quando o jogo recusa a entrada de todas as contas ao mesmo tempo, o app entende que o servidor está fora, avisa uma vez só e testa a cada 5 min. Quando o jogo volta, as contas entram sozinhas, uma por vez (antes desistiam depois de 4 tentativas e ficavam paradas).
 

@@ -136,19 +136,25 @@ const FPS_SCRIPT = `(() => {
   const instalar = w => {
     if (!w || w.__romFps) return;
     const raf = w.requestAnimationFrame.bind(w), caf = w.cancelAnimationFrame.bind(w);
-    const map = new Map(); let seq = 0, last = -1;
+    // Espera a vez com setTimeout e só então pede o quadro. O jeito antigo pedia quadro a cada vsync (60 por segundo) e
+    // pulava os que sobravam: no banco de teste de 04/12/2026 (WebGL a 15 quadros/s), a página caiu de 4% para 2% de um
+    // núcleo, com o mesmo desenho. Ganho pequeno por conta, mas em todas.
+    const map = new Map(); let seq = 0, last = -1e9;
     w.__romFps = { get limit() { return window.__romFpsLimite || 0; } };
     w.requestAnimationFrame = cb => {
       const id = ++seq;
-      const run = ts => {
-        const lim = window.__romFpsLimite || 0;
-        if (lim && ts !== last && ts - last < 1000 / lim - 2) { map.set(id, raf(run)); return; }
-        last = ts; map.delete(id); cb(ts);
-      };
-      map.set(id, raf(run));
+      const lim = window.__romFpsLimite || 0;
+      const falta = lim ? 1000 / lim - 2 - (performance.now() - last) : 0;
+      const vai = () => map.set(id, { r: raf(ts => { map.delete(id); last = performance.now(); cb(ts); }) });
+      if (falta > 4) map.set(id, { t: setTimeout(vai, falta) }); else vai();
       return id;
     };
-    w.cancelAnimationFrame = id => { const r = map.get(id); if (r != null) { caf(r); map.delete(id); } };
+    w.cancelAnimationFrame = id => {
+      const x = map.get(id); if (!x) return;
+      if (x.t != null) clearTimeout(x.t);
+      if (x.r != null) caf(x.r);
+      map.delete(id);
+    };
   };
   instalar(window);
   const noQuadro = () => { try { const f = document.querySelector('iframe[src*="quadro.html"]'); if (f && f.contentWindow) instalar(f.contentWindow); } catch {} };
